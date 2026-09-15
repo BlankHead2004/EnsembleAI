@@ -45,7 +45,7 @@ EnsembleAI is a versatile framework for creating and orchestrating multi-agent A
 
 ### Prerequisites
 
-- Python 3.8+
+- Python 3.10+
 - pip
 
 ### Installation Steps
@@ -73,6 +73,21 @@ export GROQ_API_KEY=your_groq_api_key
 export YOUTUBE_API_KEY=your_youtube_api_key  # Only needed for YouTube tool
 ```
 
+`LLMModel` falls back to `GROQ_API_KEY` when no `api_key` is passed.
+
+---
+
+## 🧠 Choosing a model
+
+Groq retires models regularly, and a retired id fails with a `model_decommissioned`
+or `model_not_found` error. The examples below use `qwen/qwen3.8-27b`, which also
+accepts image input. Check what your key can actually serve before relying on an id:
+
+```bash
+curl -s https://api.groq.com/openai/v1/models \
+  -H "Authorization: Bearer $GROQ_API_KEY" | python3 -m json.tool
+```
+
 ---
 
 ## 🎮 Usage
@@ -86,7 +101,7 @@ from ensembleai.tools import RAGTool, WebScrapingTool, WikipediaTool, YouTubeTra
 
 # Initialize LLM model
 model = LLMModel(
-    name="llama3-70b-8192",  # or any Groq model
+    name="qwen/qwen3.8-27b",  # or any model currently served by Groq
     api_key="your_groq_api_key"
 )
 
@@ -153,7 +168,7 @@ from ensembleai.agents import Agent
 from ensembleai.tools import YouTubeTranscriptTool
 
 # Initialize model
-model = LLMModel(name="llama3-70b-8192", api_key="your_groq_api_key")
+model = LLMModel(name="qwen/qwen3.8-27b", api_key="your_groq_api_key")
 
 # Create agent
 video_analyst = Agent(
@@ -188,7 +203,7 @@ from ensembleai.agents import Agent
 from ensembleai.tools import ImageAnalysisTool
 
 # Initialize model
-model = LLMModel(name="claude-3-sonnet-20240229", api_key="your_groq_api_key")
+model = LLMModel(name="qwen/qwen3.8-27b", api_key="your_groq_api_key")
 
 # Create agent
 image_analyst = Agent(
@@ -206,6 +221,9 @@ image_analyst.add_tool(
         url="https://example.com/image.jpg"
     )
 )
+# Some hosts (Wikimedia among them) refuse Groq's image fetcher and return 403.
+# A base64 data URL always works:
+#   url=f"data:image/png;base64,{base64.b64encode(open('img.png','rb').read()).decode()}"
 
 # Run the environment
 env = Environment(agents=[image_analyst])
@@ -222,7 +240,7 @@ from ensembleai.agents import Agent
 from ensembleai.tools import WebScrapingTool, RAGTool, WikipediaTool
 
 # Initialize model
-model = LLMModel(name="llama3-70b-8192", api_key="your_groq_api_key")
+model = LLMModel(name="qwen/qwen3.8-27b", api_key="your_groq_api_key")
 
 # Create agents
 researcher = Agent(

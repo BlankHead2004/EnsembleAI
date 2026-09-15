@@ -1,12 +1,11 @@
 
 from typing import List, Optional
 import pandas as pd
-import PyPDF2
+import pypdf
 import io
-from groq import Groq
 from langchain_community.vectorstores import FAISS
-from langchain_community.embeddings import HuggingFaceEmbeddings
-from langchain.text_splitter import RecursiveCharacterTextSplitter
+from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 from .tools import Tool
 
 class RAGTool(Tool):
@@ -23,9 +22,9 @@ class RAGTool(Tool):
     def _read_pdf(self, file_path: str) -> str:
         text = ""
         with open(file_path, 'rb') as file:
-            pdf_reader = PyPDF2.PdfReader(file)
+            pdf_reader = pypdf.PdfReader(file)
             for page in pdf_reader.pages:
-                text += page.extract_text() + "\n"
+                text += (page.extract_text() or "") + "\n"
         return text
 
     def _read_csv(self, file_path: str) -> str:

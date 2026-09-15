@@ -1,6 +1,4 @@
 
-from .llm_model import LLMModel
-
 class Agent:
     def __init__(self, name, model_instance, role, work):
         self.name = name

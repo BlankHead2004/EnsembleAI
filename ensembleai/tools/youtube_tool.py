@@ -1,14 +1,20 @@
 
 from googleapiclient.discovery import build
 from youtube_transcript_api import YouTubeTranscriptApi
-from youtube_transcript_api._errors import TranscriptsDisabled, NoTranscriptFound
+from youtube_transcript_api import TranscriptsDisabled, NoTranscriptFound, VideoUnavailable
 from .tools import Tool
 
+# Roughly how much transcript to hand the model. The whole thing is used when
+# it fits; long videos are truncated rather than sliced out of the middle.
+MAX_TRANSCRIPT_CHARS = 12000
+
+
 class YouTubeTranscriptTool(Tool):
-    def __init__(self, api_key, keyword, channel_name=None):
+    def __init__(self, api_key, keyword, channel_name=None, max_chars=MAX_TRANSCRIPT_CHARS):
         self.api_key = api_key
         self.channel_name = channel_name
         self.keyword = keyword
+        self.max_chars = max_chars
 
     def use(self, agent):
         youtube = build('youtube', 'v3', developerKey=self.api_key)
@@ -50,15 +56,19 @@ class YouTubeTranscriptTool(Tool):
         video_id = video['id']['videoId']
 
         try:
-            transcript = YouTubeTranscriptApi.get_transcript(video_id)
+            transcript = YouTubeTranscriptApi().fetch(video_id).to_raw_data()
         except TranscriptsDisabled:
             return "Transcript is disabled for this video."
         except NoTranscriptFound:
             return "No transcript found for this video."
-        except Exception as e:
-            return f"An error occurred: {e}"
+        except VideoUnavailable:
+            return "This video is unavailable."
 
-        transcript_text = " ".join(entry["text"] for entry in transcript[100:300])
+        transcript_text = " ".join(entry["text"] for entry in transcript)
+        if not transcript_text.strip():
+            return "The transcript for this video is empty."
+        transcript_text = transcript_text[:self.max_chars]
+
         analysis_prompt = (
             f"Analyze the following transcript and provide key insights and summary:\n\n{transcript_text}. "
             "Do not give the text itself."

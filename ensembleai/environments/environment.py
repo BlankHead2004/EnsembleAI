@@ -31,10 +31,9 @@ class Environment:
         for round_num in range(1, self.num_rounds + 1):
             print(f"--- Starting Round {round_num} ---")
             for agent in self.execution_order:
-                if self.num_rounds > 1 and round_num > 1:
-                    context = agent_contexts[agent] + "\n".join(agent.outputs) + "\n"
-                else:
-                    context = agent_contexts[agent]
+                # agent_contexts already accumulates this agent's own outputs
+                # plus anything handed to it upstream, so it is the whole story.
+                context = agent_contexts[agent]
 
                 output = agent.start(context)
                 agent_contexts[agent] += output + "\n"
