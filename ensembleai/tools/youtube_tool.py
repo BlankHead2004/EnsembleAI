@@ -1,8 +1,8 @@
-
 from googleapiclient.discovery import build
 from youtube_transcript_api import YouTubeTranscriptApi
 from youtube_transcript_api import TranscriptsDisabled, NoTranscriptFound, VideoUnavailable
-from .tools import Tool
+from .tools import Tool, ToolResult
+from .transcript import assemble_transcript
 
 # Roughly how much transcript to hand the model. The whole thing is used when
 # it fits; long videos are truncated rather than sliced out of the middle.
@@ -16,69 +16,69 @@ class YouTubeTranscriptTool(Tool):
         self.keyword = keyword
         self.max_chars = max_chars
 
-    def use(self, agent):
-        youtube = build('youtube', 'v3', developerKey=self.api_key)
+    def _fail(self, message):
+        return ToolResult(message, error=message)
+
+    def use(self, agent, context=""):
+        try:
+            return self._lookup()
+        except Exception as exc:
+            return self._fail(f"YouTube request failed: {exc}")
+
+    def _lookup(self):
+        youtube = build("youtube", "v3", developerKey=self.api_key)
 
         if self.channel_name:
             channel_response = youtube.search().list(
                 q=self.channel_name,
-                part='snippet',
-                type='channel',
-                maxResults=1
+                part="snippet",
+                type="channel",
+                maxResults=1,
             ).execute()
 
-            if not channel_response['items']:
-                return "Channel not found!"
+            if not channel_response.get("items"):
+                return self._fail("Channel not found!")
 
-            channel_id = channel_response['items'][0]['id']['channelId']
+            channel_id = channel_response["items"][0].get("id", {}).get("channelId")
+            if not channel_id:
+                return self._fail("Channel not found!")
 
             search_response = youtube.search().list(
                 channelId=channel_id,
                 q=self.keyword,
-                part='snippet',
-                type='video',
+                part="snippet",
+                type="video",
                 maxResults=1,
-                order='relevance'
+                order="relevance",
             ).execute()
         else:
             search_response = youtube.search().list(
                 q=self.keyword,
-                part='snippet',
-                type='video',
+                part="snippet",
+                type="video",
                 maxResults=1,
-                order='viewCount'
+                order="viewCount",
             ).execute()
 
-        if not search_response['items']:
-            return "No videos found for the keyword!"
+        if not search_response.get("items"):
+            return self._fail("No videos found for the keyword!")
 
-        video = search_response['items'][0]
-        video_id = video['id']['videoId']
+        video = search_response["items"][0]
+        video_id = video.get("id", {}).get("videoId") if isinstance(video.get("id"), dict) else None
+        if not video_id:
+            return self._fail("No video id was returned for the keyword.")
+        title = video.get("snippet", {}).get("title", "")
 
         try:
             transcript = YouTubeTranscriptApi().fetch(video_id).to_raw_data()
         except TranscriptsDisabled:
-            return "Transcript is disabled for this video."
+            return self._fail("Transcript is disabled for this video.")
         except NoTranscriptFound:
-            return "No transcript found for this video."
+            return self._fail("No transcript found for this video.")
         except VideoUnavailable:
-            return "This video is unavailable."
+            return self._fail("This video is unavailable.")
 
-        transcript_text = " ".join(entry["text"] for entry in transcript)
-        if not transcript_text.strip():
-            return "The transcript for this video is empty."
-        transcript_text = transcript_text[:self.max_chars]
-
-        analysis_prompt = (
-            f"Analyze the following transcript and provide key insights and summary:\n\n{transcript_text}. "
-            "Do not give the text itself."
-        )
-
-        insights = agent.model_instance.generate(
-            name=agent.name,
-            llm=agent.llm,
-            work=agent.work,
-            role=agent.role,
-            context=analysis_prompt
-        )
-        return insights
+        text = assemble_transcript(title, video_id, transcript, self.max_chars)
+        if not text:
+            return self._fail("The transcript for this video is empty.")
+        return text

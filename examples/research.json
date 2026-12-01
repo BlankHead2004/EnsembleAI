@@ -1,0 +1,39 @@
+{
+  "model": {
+    "name": "qwen/qwen3.8-27b",
+    "max_tokens": 512
+  },
+  "num_rounds": 1,
+  "agents": [
+    {
+      "name": "Researcher",
+      "role": "research specialist",
+      "work": "gather information about climate change",
+      "tools": [
+        {
+          "name": "wikipedia",
+          "type": "wikipedia",
+          "topic": "climate change"
+        },
+        {
+          "name": "web_scraping",
+          "type": "web_scraping",
+          "url": "https://science.nasa.gov/climate-change/"
+        }
+      ],
+      "give_to": ["FactChecker"]
+    },
+    {
+      "name": "FactChecker",
+      "role": "fact checking specialist",
+      "work": "verify information and identify potential inaccuracies",
+      "give_to": ["Writer"]
+    },
+    {
+      "name": "Writer",
+      "role": "content writer",
+      "work": "create a short brief from the verified research",
+      "give_to": []
+    }
+  ]
+}

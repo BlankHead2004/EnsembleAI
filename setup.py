@@ -2,15 +2,15 @@ from setuptools import setup, find_packages
 
 setup(
     name='ensembleai',
-    version='1.3.0',
+    version='1.4.0',
     description='A Python package for AI-MultiModal MultiAgents methods and tools.',
-    long_description=open('README.md').read(),
+    long_description=open('README.md', encoding='utf-8').read(),
     long_description_content_type='text/markdown',
     url='https://github.com/BlankHead2004/EnsembleAI',
     author='Shreyas Jain, Prakhar Jain, Kushagra Jain',
     author_email='shreyasjain.feb@gmail.com, prakharjain2004@gmail.com, kushagrajain.feb@gmail.com',
     license='MIT',
-    packages=find_packages(),
+    packages=find_packages(exclude=['tests', 'tests.*']),
     install_requires=[
         'groq>=0.9,<2',
         'wikipedia-api>=0.6,<1',
@@ -29,7 +29,6 @@ setup(
     classifiers=[
         'Development Status :: 3 - Alpha',
         'Intended Audience :: Developers',
-        'License :: OSI Approved :: MIT License',
         'Programming Language :: Python :: 3',
         'Programming Language :: Python :: 3.10',
         'Programming Language :: Python :: 3.11',
@@ -37,4 +36,9 @@ setup(
         'Programming Language :: Python :: 3.13',
     ],
     python_requires='>=3.10',
+    entry_points={
+        'console_scripts': [
+            'ensembleai=ensembleai.cli:console_main',
+        ],
+    },
 )

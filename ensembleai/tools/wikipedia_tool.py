@@ -1,10 +1,10 @@
-
 import wikipediaapi
-from .tools import Tool
+from .tools import Tool, ToolResult
+from .wiki_text import format_wikipedia_page
 
 # Wikimedia asks that clients identify themselves; a vague user agent risks
 # being rate limited or blocked.
-USER_AGENT = "EnsembleAI/1.3 (https://github.com/BlankHead2004/EnsembleAI)"
+USER_AGENT = "EnsembleAI/1.4 (https://github.com/BlankHead2004/EnsembleAI)"
 
 
 class WikipediaTool(Tool):
@@ -14,14 +14,18 @@ class WikipediaTool(Tool):
         self.language = language
         self.max_chars = max_chars
 
-    def use(self, agent):
-        page = self.wiki.page(self.topic)
-
-        if page.exists():
-            print(f"Title: {page.title}")
-            summary = f"Summary: {page.summary[:self.max_chars]}"
-            summary_end = "...." if len(page.summary) > self.max_chars else ""
-            summary = summary + summary_end
-            return summary
-        else:
-            return f"The page '{self.topic}' does not exist."
+    def use(self, agent, context=""):
+        try:
+            page = self.wiki.page(self.topic)
+            exists = page.exists()
+            title = page.title if exists else ""
+            summary = page.summary if exists else ""
+        except Exception as exc:
+            message = f"Wikipedia request failed: {exc}"
+            return ToolResult(message, error=message)
+        text, error = format_wikipedia_page(
+            self.topic, exists, title, summary, self.max_chars
+        )
+        if error:
+            return ToolResult(text, error=error)
+        return text
